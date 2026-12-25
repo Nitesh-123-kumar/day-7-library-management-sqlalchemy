@@ -4,3 +4,6 @@ __pycache__/
 *.pyc
 *.db
 .env
+# Coverage reports
+.coverage
+htmlcov/

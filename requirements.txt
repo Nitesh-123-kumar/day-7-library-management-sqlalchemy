@@ -1,0 +1,4 @@
+SQLAlchemy
+alembic
+pytest
+pytest-cov

@@ -119,3 +119,141 @@ def test_duplicate_isbn(session):
 
     with pytest.raises(ValueError, match="ISBN already exists"):
         add_book(session, "Second Book", author.id, "ISBN-100")
+
+
+# ==========================================
+# ADVANCED EDGE CASE TESTS - DAY 8
+# ==========================================
+
+@pytest.mark.parametrize(
+    "name",
+    ["", "   ", None, 123]
+)
+def test_invalid_author_names(session, name):
+    with pytest.raises(ValueError, match="Author name"):
+        add_author(session, name, "test@example.com")
+
+
+@pytest.mark.parametrize(
+    "email",
+    ["invalid-email", "", 123, None]
+)
+def test_invalid_author_emails(session, email):
+    with pytest.raises(ValueError, match="valid author email"):
+        add_author(session, "Test Author", email)
+
+
+def test_author_email_is_normalized(session):
+    author = add_author(
+        session,
+        "  Test Author  ",
+        "  TEST@EXAMPLE.COM  "
+    )
+
+    assert author.name == "Test Author"
+    assert author.email == "test@example.com"
+
+
+@pytest.mark.parametrize(
+    "title",
+    ["", "   ", None, 123]
+)
+def test_invalid_book_titles(session, title):
+    author = create_author(session)
+
+    with pytest.raises(ValueError, match="Book title"):
+        add_book(session, title, author.id)
+
+
+@pytest.mark.parametrize(
+    "author_id",
+    [0, -1, None, "1", True, 1.5]
+)
+def test_invalid_author_ids(session, author_id):
+    with pytest.raises(ValueError, match="positive integer"):
+        add_book(session, "Python Book", author_id)
+
+
+@pytest.mark.parametrize(
+    "isbn",
+    ["", "   ", 123, True]
+)
+def test_invalid_isbn_values(session, isbn):
+    author = create_author(session)
+
+    with pytest.raises(ValueError, match="ISBN"):
+        add_book(session, "Python Book", author.id, isbn)
+
+
+def test_book_title_and_isbn_are_normalized(session):
+    author = create_author(session)
+
+    book = add_book(
+        session,
+        "  Python Advanced  ",
+        author.id,
+        "  ISBN-200  "
+    )
+
+    assert book.title == "Python Advanced"
+    assert book.isbn == "ISBN-200"
+
+
+@pytest.mark.parametrize(
+    "book_id",
+    [0, -1, None, "1", True, 1.5]
+)
+def test_invalid_book_ids(session, book_id):
+    with pytest.raises(ValueError, match="positive integer"):
+        get_book(session, book_id)
+
+
+@pytest.mark.parametrize(
+    "new_title",
+    ["", "   ", None, 123]
+)
+def test_invalid_updated_book_titles(session, new_title):
+    author = create_author(session)
+    book = add_book(session, "Original Title", author.id)
+
+    with pytest.raises(ValueError, match="New title"):
+        update_book(session, book.id, new_title)
+
+
+def test_update_nonexistent_book(session):
+    with pytest.raises(ValueError, match="not found"):
+        update_book(session, 999, "New Title")
+
+
+def test_delete_nonexistent_book(session):
+    with pytest.raises(ValueError, match="not found"):
+        delete_book(session, 999)
+
+
+def test_delete_book_returns_true(session):
+    author = create_author(session)
+    book = add_book(session, "Delete Test", author.id)
+
+    result = delete_book(session, book.id)
+
+    assert result is True
+
+
+def test_get_all_books_empty_database(session):
+    assert get_all_books(session) == []
+
+
+def test_books_are_returned_in_id_order(session):
+    author = create_author(session)
+
+    first = add_book(session, "Book One", author.id)
+    second = add_book(session, "Book Two", author.id)
+    third = add_book(session, "Book Three", author.id)
+
+    books = get_all_books(session)
+
+    assert [book.id for book in books] == [
+        first.id,
+        second.id,
+        third.id
+    ]
