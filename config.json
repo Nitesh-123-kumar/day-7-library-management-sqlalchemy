@@ -1,0 +1,5 @@
+{
+    "database_url": "sqlite:///library.db",
+    "application_name": "Library Management System",
+    "debug": false
+}
